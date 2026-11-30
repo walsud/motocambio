@@ -38,6 +38,7 @@ export default function Oportunidades() {
   const [fotoSel, setFotoSel] = useState<Record<string, number>>({});
   const [visor, setVisor] = useState<{ fotos: string[]; inicial: number; alt: string } | null>(null);
   const [aviso, setAviso] = useState("");
+  const [whats, setWhats] = useState<Record<string, string>>({});
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -52,8 +53,26 @@ export default function Oportunidades() {
       setError(err.message);
     }
     setLista((data as Oportunidad[]) || []);
+    // Los WhatsApp de quienes eligieron mostrarlo (si el SQL 11.3
+    // todavía no corrió, esto falla sin romper nada)
+    const w = await supabase.from("oportunidades_whatsapp").select("*");
+    if (!w.error && w.data) {
+      const mapa: Record<string, string> = {};
+      for (const fila of w.data as { moto_id: string; telefono: string }[]) {
+        mapa[fila.moto_id] = fila.telefono;
+      }
+      setWhats(mapa);
+    }
     setCargando(false);
   }, [supabase]);
+
+  // Arma el link de WhatsApp a partir de un celular argentino
+  function linkWhatsApp(tel: string, o: Oportunidad) {
+    let d = tel.replace(/\D/g, "").replace(/^0/, "");
+    if (!d.startsWith("54")) d = "549" + d;
+    const texto = `¡Hola! Vi tu ${o.marca} ${o.modelo} ${o.anio} en Oportunidades de Motocambio 🏍️`;
+    return `https://wa.me/${d}?text=${encodeURIComponent(texto)}`;
+  }
 
   useEffect(() => {
     cargar();
@@ -219,6 +238,16 @@ export default function Oportunidades() {
                     )}
                     <p className="text-[11px] text-gris mt-2">Vende: <b>{o.dueno_nombre}</b></p>
                     <div className="mt-auto pt-3">
+                      {whats[o.moto_id] && (
+                        <a
+                          href={linkWhatsApp(whats[o.moto_id], o)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mb-2 flex items-center justify-center gap-1.5 w-full bg-verde-ok hover:opacity-90 text-white font-titulos font-extrabold rounded-xl py-2.5 text-sm"
+                        >
+                          📱 WhatsApp directo
+                        </a>
+                      )}
                       {logueado ? (
                         <button
                           onClick={() => meInteresa(o)}

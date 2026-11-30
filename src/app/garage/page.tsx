@@ -152,6 +152,7 @@ export default function Garage() {
   const [opFormMoto, setOpFormMoto] = useState<string | null>(null);
   const [opPrecio, setOpPrecio] = useState("");
   const [opMotivo, setOpMotivo] = useState("");
+  const [opWhats, setOpWhats] = useState(false);
   const [opRef, setOpRef] = useState<RefPrecio | null>(null);
   const [opRefCargada, setOpRefCargada] = useState(false);
   const [guardandoOp, setGuardandoOp] = useState(false);
@@ -554,6 +555,7 @@ export default function Garage() {
     setOpFormMoto(m.id);
     setOpPrecio("");
     setOpMotivo("");
+    setOpWhats(false);
     setOpRef(null);
     setOpRefCargada(false);
     const { data } = await supabase
@@ -585,6 +587,7 @@ export default function Garage() {
       moto_id: m.id,
       precio_contado: parseInt(opPrecio),
       motivo: opMotivo.trim() || null,
+      mostrar_whatsapp: opWhats && !!telefonoPerfil.trim(),
     });
     setGuardandoOp(false);
     if (error) {
@@ -976,6 +979,27 @@ export default function Garage() {
                               maxLength={120}
                               className="mt-2 w-full border-2 border-linea rounded-lg px-3 py-2 text-sm bg-white outline-none focus:border-rojo"
                             />
+                            {telefonoPerfil.trim() ? (
+                              <label className="mt-2 flex items-start gap-2 text-[12px] text-tinta2 cursor-pointer select-none">
+                                <input
+                                  type="checkbox"
+                                  checked={opWhats}
+                                  onChange={(e) => setOpWhats(e.target.checked)}
+                                  className="mt-0.5 accent-[#C8102E]"
+                                />
+                                <span>
+                                  📱 Mostrar mi WhatsApp (<b>{telefonoPerfil}</b>) en esta
+                                  publicación, para que me contacten directo. Solo vale
+                                  para esta Oportunidad.
+                                </span>
+                              </label>
+                            ) : (
+                              <p className="mt-2 text-[11px] text-gris">
+                                💡 Si cargás tu celular en <b>Mi perfil</b> (más abajo en esta
+                                página), podés elegir mostrarlo acá para que te contacten
+                                directo por WhatsApp.
+                              </p>
+                            )}
                             <div className="flex gap-2 mt-2">
                               <button
                                 onClick={() => guardarOportunidad(m)}
