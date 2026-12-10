@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { urlMiniatura, rutaDeFoto } from "@/lib/fotos";
 import { crearClienteNavegador } from "@/lib/supabase/client";
 import { HeaderApp } from "@/components/HeaderApp";
 
@@ -113,6 +114,15 @@ function estadoMatch(e: string) {
   return { txt: e, cls: "bg-[#EEF0F4] text-tinta2" };
 }
 
+interface PedidoModelo {
+  id: number;
+  texto: string;
+  nombre: string;
+  email: string;
+  telefono: string | null;
+  creado_el: string;
+}
+
 interface Denuncia {
   id: number;
   motivo: string;
@@ -135,11 +145,13 @@ export default function Admin() {
   const [matches, setMatches] = useState<MatchAdmin[]>([]);
   const [cadenas, setCadenas] = useState<CadenaAdmin[]>([]);
   const [verMatches, setVerMatches] = useState(false);
+  const [pedidos, setPedidos] = useState<PedidoModelo[]>([]);
+  const [generandoMinis, setGenerandoMinis] = useState(false);
   const [revocando, setRevocando] = useState<string | null>(null);
   const [aviso, setAviso] = useState("");
 
   const cargar = useCallback(async () => {
-    const [r, c, ca, o, d, me, ma, cd] = await Promise.all([
+    const [r, c, ca, o, d, me, ma, cd, pm] = await Promise.all([
       supabase.rpc("admin_resumen"),
       supabase.rpc("admin_concesionarios_pendientes"),
       supabase.rpc("admin_concesionarios_activos"),
@@ -148,6 +160,7 @@ export default function Admin() {
       supabase.rpc("admin_motos_entrega"),
       supabase.rpc("admin_matches"),
       supabase.rpc("admin_cadenas"),
+      supabase.rpc("admin_pedidos_modelo"),
     ]);
     setResumen((r.data as Resumen) || null);
     setConces((c.data as ConcesPendiente[]) || []);
@@ -159,6 +172,8 @@ export default function Admin() {
     // Ídem con el SQL 10.2
     if (!ma.error) setMatches((ma.data as MatchAdmin[]) || []);
     if (!cd.error) setCadenas((cd.data as CadenaAdmin[]) || []);
+    // Ídem con el SQL 11.4
+    if (!pm.error) setPedidos((pm.data as PedidoModelo[]) || []);
   }, [supabase]);
 
   useEffect(() => {
@@ -176,9 +191,9 @@ export default function Admin() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function avisar(t: string) {
+  function avisar(t: string, ms = 4000) {
     setAviso(t);
-    setTimeout(() => setAviso(""), 4000);
+    setTimeout(() => setAviso(""), ms);
   }
 
   async function aprobarConces(c: ConcesPendiente) {
@@ -224,6 +239,56 @@ export default function Admin() {
     } catch {
       avisar("No se pudo copiar automáticamente.");
     }
+  }
+
+  async function resolverPedido(pd: PedidoModelo) {
+    const { error } = await supabase.rpc("admin_resolver_pedido", { p_id: pd.id });
+    if (error) avisar("No se pudo marcar: " + error.message);
+    else {
+      avisar("✓ Pedido resuelto.");
+      cargar();
+    }
+  }
+
+  // Genera las miniaturas que faltan de las fotos ya publicadas
+  async function generarMiniaturas() {
+    if (generandoMinis) return;
+    setGenerandoMinis(true);
+    let creadas = 0, existentes = 0, fallidas = 0;
+    const { data } = await supabase.from("motos_publicas").select("fotos").limit(300);
+    const todas = ((data as { fotos: string[] }[]) || []).flatMap((m) => m.fotos || []);
+    for (const url of todas) {
+      try {
+        const mini = urlMiniatura(url);
+        const head = await fetch(mini, { method: "HEAD" });
+        if (head.ok) { existentes++; continue; }
+        const resp = await fetch(url);
+        if (!resp.ok) { fallidas++; continue; }
+        const bitmap = await createImageBitmap(await resp.blob());
+        const escala = Math.min(1, 400 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(bitmap.width * escala);
+        canvas.height = Math.round(bitmap.height * escala);
+        canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const blob: Blob = await new Promise((res) =>
+          canvas.toBlob((b) => res(b as Blob), "image/jpeg", 0.7)
+        );
+        const ruta = rutaDeFoto(mini);
+        if (!ruta) { fallidas++; continue; }
+        const { error } = await supabase.storage.from("fotos")
+          .upload(ruta, blob, { contentType: "image/jpeg" });
+        if (error) fallidas++;
+        else creadas++;
+      } catch {
+        fallidas++;
+      }
+    }
+    setGenerandoMinis(false);
+    avisar(
+      `🖼 Miniaturas: ${creadas} creadas · ${existentes} ya estaban` +
+        (fallidas ? ` · ${fallidas} fallaron` : ""),
+      10000
+    );
   }
 
   async function resolverDenuncia(d: Denuncia, estado: "resuelta" | "descartada") {
@@ -398,6 +463,63 @@ export default function Admin() {
                 ))}
               </div>
             )}
+
+            {/* Modelos pedidos por los usuarios */}
+            <h2 className="font-titulos font-extrabold text-xl mt-8 mb-3">
+              🙋 Modelos pedidos {pedidos.length > 0 && (
+                <span className="bg-rojo text-white text-xs rounded-full px-2 py-0.5 align-middle">{pedidos.length}</span>
+              )}
+            </h2>
+            {pedidos.length === 0 ? (
+              <p className="text-sm text-gris bg-white border border-linea rounded-xl p-4">
+                Nada pendiente. Los usuarios piden modelos desde
+                &quot;¿No encontrás el tuyo?&quot; al cargar su moto.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-2.5">
+                {pedidos.map((pd) => (
+                  <div key={pd.id} className="bg-white border border-linea rounded-2xl p-4 flex items-center gap-3 flex-wrap">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-titulos font-extrabold text-[14px]">&quot;{pd.texto}&quot;</p>
+                      <p className="text-xs text-gris">
+                        Pide <b>{pd.nombre}</b> · {pd.email}
+                        {pd.telefono ? ` · ${pd.telefono}` : ""} ·{" "}
+                        {new Date(pd.creado_el).toLocaleDateString("es-AR")}
+                      </p>
+                    </div>
+                    <a
+                      href={`mailto:${pd.email}?subject=${encodeURIComponent(
+                        "Ya agregamos tu modelo a Motocambio"
+                      )}&body=${encodeURIComponent(
+                        `¡Hola ${pd.nombre}! Ya está en el catálogo el modelo que nos pediste (${pd.texto}). Entrá a motocambio.com.ar/garage, cargá tu moto (o editala con ✏️ si ya la habías cargado con otro modelo) y elegilo de la lista. ¡Gracias por avisarnos!`
+                      )}`}
+                      className="border-2 border-linea text-xs font-semibold rounded-xl px-4 py-2.5 text-tinta2 hover:border-rojo"
+                    >
+                      ✉️ Avisarle
+                    </a>
+                    <button onClick={() => resolverPedido(pd)}
+                      className="bg-verde-ok text-white text-xs font-bold rounded-xl px-4 py-2.5">
+                      ✓ Resuelto
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Herramientas */}
+            <div className="mt-8 bg-white border border-linea rounded-2xl p-4 flex items-center gap-3 flex-wrap">
+              <div className="min-w-0 flex-1">
+                <p className="font-titulos font-extrabold text-[14px]">🖼 Miniaturas de fotos</p>
+                <p className="text-xs text-gris">
+                  Las fotos nuevas generan su miniatura solas; este botón crea las
+                  que faltan de las publicadas viejas (ahorra ancho de banda).
+                </p>
+              </div>
+              <button onClick={generarMiniaturas} disabled={generandoMinis}
+                className="border-2 border-linea text-xs font-semibold rounded-xl px-4 py-2.5 text-tinta2 hover:border-rojo disabled:opacity-60">
+                {generandoMinis ? "Generando…" : "Generar faltantes"}
+              </button>
+            </div>
 
             {/* Matches y cadenas (solo lectura) */}
             <h2 className="font-titulos font-extrabold text-xl mt-8 mb-3">

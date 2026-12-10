@@ -8,6 +8,7 @@ import { SelectorModelo } from "@/components/SelectorModelo";
 import { SeBuscan } from "@/components/SeBuscan";
 import { ConsultasOportunidades } from "@/components/ConsultasOportunidades";
 import { CC_MINIMO_PUBLICACION } from "@/reglas";
+import { FotoMini } from "@/components/FotoMini";
 
 const PROVINCIAS = [
   "CABA", "Buenos Aires", "Córdoba", "Santa Fe", "Mendoza", "Tucumán",
@@ -96,7 +97,7 @@ interface CadenaInfo {
 }
 
 // Comprime una foto en el navegador antes de subirla (máx 1280px, JPEG)
-async function comprimirFoto(archivo: File): Promise<Blob> {
+async function comprimirFoto(archivo: File, lado = 1280, calidad = 0.8): Promise<Blob> {
   const img = document.createElement("img");
   const url = URL.createObjectURL(archivo);
   await new Promise((res, rej) => {
@@ -104,30 +105,76 @@ async function comprimirFoto(archivo: File): Promise<Blob> {
     img.onerror = rej;
     img.src = url;
   });
-  const escala = Math.min(1, 1280 / Math.max(img.width, img.height));
+  const escala = Math.min(1, lado / Math.max(img.width, img.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(img.width * escala);
   canvas.height = Math.round(img.height * escala);
   canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
   URL.revokeObjectURL(url);
   return new Promise((res) =>
-    canvas.toBlob((b) => res(b as Blob), "image/jpeg", 0.8)
+    canvas.toBlob((b) => res(b as Blob), "image/jpeg", calidad)
   );
 }
 
 // Avisito bajo el selector de modelo: si el tuyo no está, escribinos.
-function NotaFaltaModelo({ total }: { total: number }) {
+function NotaFaltaModelo({
+  total,
+  onPedir,
+}: {
+  total: number;
+  onPedir: (texto: string) => Promise<string | null>;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const [texto, setTexto] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [listo, setListo] = useState(false);
+  const [error, setError] = useState("");
+
+  async function enviar() {
+    if (!texto.trim() || enviando) return;
+    setEnviando(true);
+    setError("");
+    const e = await onPedir(texto);
+    setEnviando(false);
+    if (e) setError(e);
+    else setListo(true);
+  }
+
+  if (listo) {
+    return (
+      <p className="text-[13px] text-tinta2 bg-[#E9F7EF] border border-[#CDE4D4] rounded-lg px-3 py-2 mt-2 leading-relaxed">
+        📬 <b>¡Pedido enviado!</b> Lo agregamos al catálogo a la brevedad
+        (en general, en el día) y te avisamos por mail.
+      </p>
+    );
+  }
+
   return (
-    <p className="text-[13px] text-tinta2 bg-[#FDF7EC] border border-[#EFE3C8] rounded-lg px-3 py-2 mt-2 leading-relaxed">
+    <div className="text-[13px] text-tinta2 bg-[#FDF7EC] border border-[#EFE3C8] rounded-lg px-3 py-2 mt-2 leading-relaxed">
       💡 Hay {total} modelos en el catálogo. <b>¿No encontrás el tuyo?</b>{" "}
-      <a
-        href="mailto:contacto@motocambio.com.ar?subject=Falta un modelo en el catálogo&body=Hola, no encuentro este modelo: (marca, modelo y cilindrada)"
-        className="text-rojo font-semibold underline"
-      >
-        Escribinos
-      </a>{" "}
-      y lo agregamos en el día.
-    </p>
+      {!abierto ? (
+        <button type="button" onClick={() => setAbierto(true)}
+          className="text-rojo font-semibold underline underline-offset-2">
+          Pedilo acá
+        </button>
+      ) : (
+        <span className="block mt-1.5">
+          <input
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            maxLength={140}
+            placeholder="Marca, modelo y cilindrada (ej.: RVM CZ 250 T Pro)"
+            className="w-full border-2 border-linea rounded-lg px-2.5 py-1.5 text-[13px] bg-white outline-none focus:border-rojo"
+          />
+          <button type="button" onClick={enviar} disabled={enviando || !texto.trim()}
+            className="mt-1.5 bg-rojo text-white text-xs font-bold rounded-lg px-4 py-1.5 disabled:opacity-50">
+            {enviando ? "Enviando…" : "Pedir este modelo"}
+          </button>
+          {error && <span className="block text-rojo text-xs mt-1">{error}</span>}
+        </span>
+      )}{" "}
+      {!abierto && "y lo agregamos en el día."}
+    </div>
   );
 }
 
@@ -297,6 +344,12 @@ export default function Garage() {
     setTimeout(() => setAviso(""), ms);
   }
 
+  // Pedido de modelo faltante: queda en la base y lo ve el admin
+  async function pedirModelo(texto: string): Promise<string | null> {
+    const { error } = await supabase.rpc("pedir_modelo", { p_texto: texto });
+    return error ? error.message : null;
+  }
+
   const nombreModelo = useCallback(
     (id: number) => {
       const m = catalogo.find((c) => c.id === id);
@@ -397,7 +450,8 @@ export default function Garage() {
       const borradas = (motoEditando.fotos || []).filter((u) => !fotosExistentes.includes(u));
       if (borradas.length) {
         const rutas = borradas.map(rutaDeFoto).filter((r): r is string => !!r);
-        if (rutas.length) await supabase.storage.from("fotos").remove(rutas);
+        const conMinis = [...rutas, ...rutas.map((r) => r.replace(/\.jpg$/, "_th.jpg"))];
+        if (rutas.length) await supabase.storage.from("fotos").remove(conMinis);
       }
 
       // Fotos nuevas: comprimo y subo hasta completar 6 — ANTES de
@@ -414,6 +468,12 @@ export default function Garage() {
           if (!errSubida) {
             const { data: pub } = supabase.storage.from("fotos").getPublicUrl(ruta);
             nuevasUrls.push(pub.publicUrl);
+            try {
+              const mini = await comprimirFoto(archivos[i], 400, 0.7);
+              await supabase.storage.from("fotos").upload(
+                ruta.replace(/\.jpg$/, "_th.jpg"), mini,
+                { contentType: "image/jpeg", upsert: true });
+            } catch { /* sin miniatura, la grilla usa la foto completa */ }
           }
         } catch {
           // una foto que falla no frena la edición
@@ -506,6 +566,13 @@ export default function Garage() {
         if (!errSubida) {
           const { data: pub } = supabase.storage.from("fotos").getPublicUrl(ruta);
           urls.push(pub.publicUrl);
+          // Miniatura liviana para las grillas (si falla, no frena nada)
+          try {
+            const mini = await comprimirFoto(archivos[i], 400, 0.7);
+            await supabase.storage.from("fotos").upload(
+              ruta.replace(/\.jpg$/, "_th.jpg"), mini,
+              { contentType: "image/jpeg", upsert: true });
+          } catch { /* sin miniatura, la grilla usa la foto completa */ }
         }
       } catch {
         // una foto que falla no frena el alta
@@ -705,7 +772,7 @@ export default function Garage() {
                   <Link href={`/moto/${mt.otra_moto_id}`} title="Ver la moto completa">
                     {mt.otra_fotos?.length ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={mt.otra_fotos[0]} alt="" className="h-36 w-full object-cover" />
+                      <FotoMini src={mt.otra_fotos[0]} className="h-36 w-full object-cover" />
                     ) : (
                       <div className="h-36 flex items-center justify-center text-5xl bg-gradient-to-br from-asfalto to-[#3A1F2B]">🏍️</div>
                     )}
@@ -783,7 +850,7 @@ export default function Garage() {
                 }`}>
                   {cd.recibo_fotos?.length ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={cd.recibo_fotos[0]} alt="" className="h-36 w-full object-cover" loading="lazy" />
+                    <FotoMini src={cd.recibo_fotos[0]} className="h-36 w-full object-cover" />
                   ) : (
                     <div className="h-36 flex items-center justify-center text-5xl bg-gradient-to-br from-asfalto to-[#3A1F2B]">🏍️</div>
                   )}
@@ -880,7 +947,7 @@ export default function Garage() {
                 <div key={m.id} className="bg-white border border-linea rounded-2xl overflow-hidden shadow-sm">
                   {m.fotos?.length ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={m.fotos[0]} alt="" className="h-36 w-full object-cover" />
+                    <FotoMini src={m.fotos[0]} className="h-36 w-full object-cover" />
                   ) : (
                     <div className="h-36 flex items-center justify-center text-5xl bg-gradient-to-br from-asfalto to-[#3A1F2B]">🏍️</div>
                   )}
@@ -1059,7 +1126,7 @@ export default function Garage() {
                 ) : (
                   <div className="mt-1">
                     <SelectorModelo catalogo={catalogo} onElegir={setModeloSel} />
-                    {catalogo.length > 0 && <NotaFaltaModelo total={catalogo.length} />}
+                    {catalogo.length > 0 && <NotaFaltaModelo total={catalogo.length} onPedir={pedirModelo} />}
                   </div>
                 )}
                 {modeloSel && modeloSel.cilindrada < CC_MINIMO_PUBLICACION && (
@@ -1316,7 +1383,7 @@ export default function Garage() {
                 <div className="mt-1">
                   <SelectorModelo catalogo={catalogo} reiniciarAlElegir
                     onElegir={(m) => { if (!buscados.find((x) => x.id === m.id)) setBuscados([...buscados, m]); }} />
-                  {catalogo.length > 0 && <NotaFaltaModelo total={catalogo.length} />}
+                  {catalogo.length > 0 && <NotaFaltaModelo total={catalogo.length} onPedir={pedirModelo} />}
                 </div>
               </div>
               <div>

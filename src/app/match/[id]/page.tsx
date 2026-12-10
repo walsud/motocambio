@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { crearClienteNavegador } from "@/lib/supabase/client";
 import { HeaderApp } from "@/components/HeaderApp";
+import { FotoMini } from "@/components/FotoMini";
 
 interface MatchInfo {
   match_id: string;
@@ -158,7 +159,7 @@ export default function Chat() {
             >
               {match.otra_fotos?.length ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={match.otra_fotos[0]} alt="" className="w-14 h-14 rounded-xl object-cover" />
+                <FotoMini src={match.otra_fotos[0]} className="w-14 h-14 rounded-xl object-cover" />
               ) : (
                 <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-asfalto to-[#3A1F2B] flex items-center justify-center text-2xl">🏍️</div>
               )}

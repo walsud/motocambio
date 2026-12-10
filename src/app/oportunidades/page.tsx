@@ -4,6 +4,7 @@ import Link from "next/link";
 import { crearClienteNavegador } from "@/lib/supabase/client";
 import { HeaderApp } from "@/components/HeaderApp";
 import { VisorFotos } from "@/components/VisorFotos";
+import { FotoMini } from "@/components/FotoMini";
 
 interface Oportunidad {
   id: string;
@@ -171,9 +172,9 @@ export default function Oportunidades() {
                   <div className="relative">
                     {o.fotos?.length ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <FotoMini
                         src={o.fotos[Math.min(fotoSel[o.id] ?? 0, o.fotos.length - 1)]}
-                        alt={`${o.marca} ${o.modelo}`} loading="lazy" decoding="async"
+                        alt={`${o.marca} ${o.modelo}`}
                         onClick={() => setVisor({
                           fotos: o.fotos,
                           inicial: Math.min(fotoSel[o.id] ?? 0, o.fotos.length - 1),
@@ -203,8 +204,7 @@ export default function Oportunidades() {
                           className={`rounded-md overflow-hidden border-2 ${
                             (fotoSel[o.id] ?? 0) === i ? "border-rojo" : "border-transparent opacity-70"
                           }`}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={f} alt="" loading="lazy" className="h-9 w-12 object-cover" />
+                          <FotoMini src={f} className="h-9 w-12 object-cover" />
                         </button>
                       ))}
                     </div>
