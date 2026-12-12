@@ -469,7 +469,7 @@ export default function Garage() {
             const { data: pub } = supabase.storage.from("fotos").getPublicUrl(ruta);
             nuevasUrls.push(pub.publicUrl);
             try {
-              const mini = await comprimirFoto(archivos[i], 400, 0.7);
+              const mini = await comprimirFoto(archivos[i], 800, 0.78);
               await supabase.storage.from("fotos").upload(
                 ruta.replace(/\.jpg$/, "_th.jpg"), mini,
                 { contentType: "image/jpeg", upsert: true });
@@ -568,7 +568,7 @@ export default function Garage() {
           urls.push(pub.publicUrl);
           // Miniatura liviana para las grillas (si falla, no frena nada)
           try {
-            const mini = await comprimirFoto(archivos[i], 400, 0.7);
+            const mini = await comprimirFoto(archivos[i], 800, 0.78);
             await supabase.storage.from("fotos").upload(
               ruta.replace(/\.jpg$/, "_th.jpg"), mini,
               { contentType: "image/jpeg", upsert: true });

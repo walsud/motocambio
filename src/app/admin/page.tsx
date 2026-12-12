@@ -260,18 +260,25 @@ export default function Admin() {
     for (const url of todas) {
       try {
         const mini = urlMiniatura(url);
-        const head = await fetch(mini, { method: "HEAD" });
-        if (head.ok) { existentes++; continue; }
+        // ¿Ya hay miniatura? Si es de las chicas (400px de la 11.4),
+        // la rehago en 800px para que se vea nítida en las tarjetas.
+        const actual = await fetch(mini);
+        if (actual.ok) {
+          const bmpActual = await createImageBitmap(await actual.blob());
+          if (Math.max(bmpActual.width, bmpActual.height) >= 700) { existentes++; continue; }
+          const rutaVieja = rutaDeFoto(mini);
+          if (rutaVieja) await supabase.storage.from("fotos").remove([rutaVieja]);
+        }
         const resp = await fetch(url);
         if (!resp.ok) { fallidas++; continue; }
         const bitmap = await createImageBitmap(await resp.blob());
-        const escala = Math.min(1, 400 / Math.max(bitmap.width, bitmap.height));
+        const escala = Math.min(1, 800 / Math.max(bitmap.width, bitmap.height));
         const canvas = document.createElement("canvas");
         canvas.width = Math.round(bitmap.width * escala);
         canvas.height = Math.round(bitmap.height * escala);
         canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
         const blob: Blob = await new Promise((res) =>
-          canvas.toBlob((b) => res(b as Blob), "image/jpeg", 0.7)
+          canvas.toBlob((b) => res(b as Blob), "image/jpeg", 0.78)
         );
         const ruta = rutaDeFoto(mini);
         if (!ruta) { fallidas++; continue; }
