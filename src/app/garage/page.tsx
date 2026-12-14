@@ -36,6 +36,7 @@ interface Moto {
   estado: string;
   fotos: string[];
   accesorios: string[];
+  entrega_visible: boolean;
 }
 
 interface BusquedaModelo {
@@ -724,6 +725,21 @@ export default function Garage() {
     }
   }
 
+  // Mostrar u ocultar una moto de entrega en la sección "En parte de pago"
+  async function alternarEntregaVisible(m: Moto) {
+    const { error } = await supabase
+      .from("motos")
+      .update({ entrega_visible: !m.entrega_visible })
+      .eq("id", m.id);
+    if (error) avisar("No se pudo cambiar: " + error.message);
+    else {
+      avisar(m.entrega_visible
+        ? "La moto ya no se muestra en 'En parte de pago'."
+        : "🔄 ¡Listo! Tu moto aparece en la sección 'En parte de pago'.");
+      cargarTodo();
+    }
+  }
+
   async function quitarOportunidad(op: Oportunidad) {
     await supabase.from("oportunidades").delete().eq("id", op.id);
     avisar("Oportunidad dada de baja.");
@@ -1029,6 +1045,25 @@ export default function Garage() {
                       </span>
                       {m.estado === "pausada" && (
                         <span className="text-[11px] font-bold rounded-full px-2.5 py-0.5 bg-[#FDF1E3] text-ambar">Pausada</span>
+                      )}
+                      {m.visibilidad === "entrega" && m.estado === "activa" && (
+                        m.fotos?.length ? (
+                          <button
+                            onClick={() => alternarEntregaVisible(m)}
+                            className={`text-[11px] font-bold rounded-full px-2.5 py-0.5 border ${
+                              m.entrega_visible
+                                ? "bg-[#E9F7EF] text-verde-ok border-verde-ok"
+                                : "bg-white text-tinta2 border-linea hover:border-rojo"
+                            }`}
+                            title="La sección 'En parte de pago' muestra tu moto a quienes podrían aceptarla en un cambio. Requiere que tengas una búsqueda activa de una +250."
+                          >
+                            {m.entrega_visible ? "🔄 Visible en parte de pago ✓" : "🔄 Mostrarla en parte de pago"}
+                          </button>
+                        ) : (
+                          <span className="text-[11px] text-gris">
+                            📷 Con fotos podés mostrarla en &quot;En parte de pago&quot;
+                          </span>
+                        )
                       )}
                       <button
                         onClick={() => editarMoto(m)}

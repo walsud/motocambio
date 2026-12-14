@@ -34,6 +34,14 @@ export function FotoMini({
           img.src = src;
         }
       }}
+      onLoad={(e) => {
+        // Foto vertical en tarjeta horizontal: el recorte centrado
+        // deja a la moto afuera (queda el pasto). Enfocamos arriba.
+        const img = e.currentTarget;
+        if (img.naturalHeight > img.naturalWidth * 1.1) {
+          img.style.objectPosition = "50% 25%";
+        }
+      }}
     />
   );
 }

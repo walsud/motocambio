@@ -8,6 +8,7 @@ import { RescateCodigo } from "@/components/RescateCodigo";
 import { SeBuscan } from "@/components/SeBuscan";
 import { BannerPublicitario } from "@/components/BannerPublicitario";
 import { ExplorarPorEstilo } from "@/components/ExplorarPorEstilo";
+import { FotoMini } from "@/components/FotoMini";
 
 interface MotoPublica {
   id: string;
@@ -255,7 +256,7 @@ export default function Inicio() {
                   className="bg-white border border-linea rounded-2xl overflow-hidden shadow-sm hover:shadow-md hover:border-gris transition-all">
                   {m.fotos?.length ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={m.fotos[0]} alt={`${m.marca} ${m.modelo}`} loading="lazy" decoding="async" className="h-48 w-full object-cover" />
+                    <FotoMini src={m.fotos[0]} alt={`${m.marca} ${m.modelo}`} className="h-48 w-full object-cover" />
                   ) : (
                     <div className="h-48 flex items-center justify-center text-5xl bg-gradient-to-br from-asfalto to-[#3A1F2B]">🏍️</div>
                   )}

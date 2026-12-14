@@ -136,6 +136,13 @@ export default function Explorar() {
 
         <SeBuscan logueado={logueado} compacto />
 
+        <Link href="/parte-de-pago"
+          className="block mb-6 bg-white border border-linea hover:border-rojo rounded-xl px-4 py-3 text-sm text-tinta2 transition-colors">
+          🔄 <b>¿Buscás algo más chico?</b> Mirá las motos que se ofrecen como
+          parte de pago — acompañan una permuta, no se publican.
+          <span className="text-rojo font-bold"> Ver la sección →</span>
+        </Link>
+
         {/* Filtros */}
         <div className="flex flex-wrap gap-2.5 mb-6">
           <input

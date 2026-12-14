@@ -171,6 +171,12 @@ export default function Ficha() {
                     src={moto.fotos[fotoActiva]}
                     alt={`${moto.marca} ${moto.modelo}`}
                     onClick={() => setVisorAbierto(true)}
+                    onLoad={(e) => {
+                      const img = e.currentTarget;
+                      if (img.naturalHeight > img.naturalWidth * 1.1) {
+                        img.style.objectPosition = "50% 25%";
+                      }
+                    }}
                     className="w-full aspect-[4/3] object-cover cursor-zoom-in"
                     title="Tocá para agrandar"
                   />
