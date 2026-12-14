@@ -48,6 +48,7 @@ interface Oportunidad {
   motivo: string | null;
   vence_el: string;
   aprobada: boolean;
+  mostrar_whatsapp: boolean;
 }
 
 interface RefPrecio {
@@ -200,6 +201,8 @@ export default function Garage() {
   const [opPrecio, setOpPrecio] = useState("");
   const [opMotivo, setOpMotivo] = useState("");
   const [opWhats, setOpWhats] = useState(false);
+  const [cambiandoWhats, setCambiandoWhats] = useState<string | null>(null);
+  const [telOpInline, setTelOpInline] = useState("");
   const [opRef, setOpRef] = useState<RefPrecio | null>(null);
   const [opRefCargada, setOpRefCargada] = useState(false);
   const [guardandoOp, setGuardandoOp] = useState(false);
@@ -674,6 +677,52 @@ export default function Garage() {
     cargarTodo();
   }
 
+  // Prender o apagar el WhatsApp de una Oportunidad ya publicada
+  async function alternarWhatsOp(op: Oportunidad) {
+    if (cambiandoWhats) return;
+    setCambiandoWhats(op.id);
+    const { error } = await supabase.rpc("whatsapp_oportunidad", {
+      p_moto: op.moto_id,
+      p_mostrar: !op.mostrar_whatsapp,
+    });
+    setCambiandoWhats(null);
+    if (error) avisar("No se pudo cambiar: " + error.message);
+    else {
+      avisar(op.mostrar_whatsapp
+        ? "📵 Tu WhatsApp ya no se muestra en esa Oportunidad."
+        : "📱 ¡Listo! Tu WhatsApp aparece en esa Oportunidad.");
+      cargarTodo();
+    }
+  }
+
+  // Cargar el celular y activar el WhatsApp en un solo paso
+  async function guardarTelYMostrar(op: Oportunidad) {
+    const tel = telOpInline.trim();
+    if (!tel || cambiandoWhats) return;
+    setCambiandoWhats(op.id);
+    const { error: e1 } = await supabase
+      .from("perfiles")
+      .update({ telefono: tel })
+      .eq("id", userId);
+    if (e1) {
+      setCambiandoWhats(null);
+      avisar("No se pudo guardar el celular: " + e1.message);
+      return;
+    }
+    setTelefonoPerfil(tel);
+    const { error: e2 } = await supabase.rpc("whatsapp_oportunidad", {
+      p_moto: op.moto_id,
+      p_mostrar: true,
+    });
+    setCambiandoWhats(null);
+    if (e2) avisar("El celular quedó guardado, pero no se pudo activar: " + e2.message);
+    else {
+      avisar("📱 ¡Listo! Tu WhatsApp aparece en esa Oportunidad.");
+      setTelOpInline("");
+      cargarTodo();
+    }
+  }
+
   async function quitarOportunidad(op: Oportunidad) {
     await supabase.from("oportunidades").delete().eq("id", op.id);
     avisar("Oportunidad dada de baja.");
@@ -1011,6 +1060,39 @@ export default function Garage() {
                             <button onClick={() => quitarOportunidad(op)} className="ml-auto text-rojo font-bold hover:underline">
                               Quitar
                             </button>
+                            <span className="w-full flex items-center gap-2 flex-wrap font-normal text-tinta2">
+                              {telefonoPerfil.trim() ? (
+                                <button
+                                  onClick={() => alternarWhatsOp(op)}
+                                  disabled={cambiandoWhats === op.id}
+                                  className="underline underline-offset-2 font-semibold disabled:opacity-60"
+                                >
+                                  {cambiandoWhats === op.id
+                                    ? "Cambiando…"
+                                    : op.mostrar_whatsapp
+                                    ? "📱 Tu WhatsApp se muestra — tocá para ocultarlo"
+                                    : "📱 Mostrar mi WhatsApp en esta publicación"}
+                                </button>
+                              ) : (
+                                <>
+                                  <span>📱 ¿Querés que te contacten por WhatsApp?</span>
+                                  <input
+                                    type="tel"
+                                    value={telOpInline}
+                                    onChange={(e) => setTelOpInline(e.target.value)}
+                                    placeholder="Tu celular (ej.: 11 5555 5555)"
+                                    className="border border-linea rounded-lg px-2 py-1 bg-white text-[11px] w-44"
+                                  />
+                                  <button
+                                    onClick={() => guardarTelYMostrar(op)}
+                                    disabled={!telOpInline.trim() || cambiandoWhats === op.id}
+                                    className="bg-rojo text-white font-bold rounded-lg px-2.5 py-1 disabled:opacity-50"
+                                  >
+                                    {cambiandoWhats === op.id ? "Guardando…" : "Mostrarlo"}
+                                  </button>
+                                </>
+                              )}
+                            </span>
                           </div>
                         );
                       }
