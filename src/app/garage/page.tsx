@@ -9,6 +9,7 @@ import { SeBuscan } from "@/components/SeBuscan";
 import { ConsultasOportunidades } from "@/components/ConsultasOportunidades";
 import { CC_MINIMO_PUBLICACION } from "@/reglas";
 import { FotoMini } from "@/components/FotoMini";
+import { nombrePublico } from "@/lib/nombres";
 
 const PROVINCIAS = [
   "CABA", "Buenos Aires", "Córdoba", "Santa Fe", "Mendoza", "Tucumán",
@@ -321,9 +322,9 @@ export default function Garage() {
     if (motosR.error) console.error("[Motocambio] Error cargando motos:", motosR.error);
     setMotos((motosR.data as Moto[]) || []);
     if (matchesR.error) console.error("[Motocambio] Error cargando matches:", matchesR.error);
-    setMatches((matchesR.data as MatchInfo[]) || []);
+    setMatches((((matchesR.data as MatchInfo[]) || [])).map((x) => ({ ...x, otro_nombre: nombrePublico(x.otro_nombre) })));
     // Las cadenas pueden no existir todavía en la base (hasta correr el SQL 9.6)
-    if (!cadenasR.error) setCadenas((cadenasR.data as CadenaInfo[]) || []);
+    if (!cadenasR.error) setCadenas((((cadenasR.data as CadenaInfo[]) || [])).map((k) => ({ ...k, recibo_de: nombrePublico(k.recibo_de), entrego_a: nombrePublico(k.entrego_a) })));
 
     const b = busR.data?.[0];
     if (b) {

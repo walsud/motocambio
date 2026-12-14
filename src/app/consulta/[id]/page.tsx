@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { nombrePublico } from "@/lib/nombres";
 import { crearClienteNavegador } from "@/lib/supabase/client";
 import { HeaderApp } from "@/components/HeaderApp";
 import { type Consulta } from "@/components/ConsultasOportunidades";
@@ -55,7 +56,7 @@ export default function ChatConsulta() {
       ]);
       if (perfilR.data) setNombre(perfilR.data.nombre);
       const c = ((consR.data as Consulta[]) || []).find((x) => x.consulta_id === id);
-      setConsulta(c || null);
+      setConsulta(c ? { ...c, otro_nombre: nombrePublico(c.otro_nombre) } : null);
       await cargarMensajes(user.id);
       setCargando(false);
       // El chat se refresca solo cada 4 segundos

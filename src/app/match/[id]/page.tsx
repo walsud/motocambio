@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { crearClienteNavegador } from "@/lib/supabase/client";
 import { HeaderApp } from "@/components/HeaderApp";
 import { FotoMini } from "@/components/FotoMini";
+import { nombrePublico } from "@/lib/nombres";
 
 interface MatchInfo {
   match_id: string;
@@ -74,7 +75,7 @@ export default function Chat() {
       ]);
       if (perfilR.data) setNombre(perfilR.data.nombre);
       const m = ((matchesR.data as MatchInfo[]) || []).find((x) => x.match_id === id);
-      setMatch(m || null);
+      setMatch(m ? { ...m, otro_nombre: nombrePublico(m.otro_nombre) } : null);
       await cargarMensajes(user.id);
       setCargando(false);
 
@@ -96,7 +97,7 @@ export default function Chat() {
   async function recargarMatch() {
     const { data } = await supabase.rpc("mis_matches");
     const m = ((data as MatchInfo[]) || []).find((x) => x.match_id === id);
-    setMatch(m || null);
+    setMatch(m ? { ...m, otro_nombre: nombrePublico(m.otro_nombre) } : null);
   }
 
   async function marcarConcretado() {

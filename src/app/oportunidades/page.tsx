@@ -5,6 +5,7 @@ import { crearClienteNavegador } from "@/lib/supabase/client";
 import { HeaderApp } from "@/components/HeaderApp";
 import { VisorFotos } from "@/components/VisorFotos";
 import { FotoMini } from "@/components/FotoMini";
+import { nombrePublico } from "@/lib/nombres";
 
 interface Oportunidad {
   id: string;
@@ -53,7 +54,7 @@ export default function Oportunidades() {
       console.error("[Motocambio] Error cargando oportunidades:", err);
       setError(err.message);
     }
-    setLista((data as Oportunidad[]) || []);
+    setLista(((data as Oportunidad[]) || []).map((o) => ({ ...o, dueno_nombre: nombrePublico(o.dueno_nombre) })));
     // Los WhatsApp de quienes eligieron mostrarlo (si el SQL 11.3
     // todavía no corrió, esto falla sin romper nada)
     const w = await supabase.from("oportunidades_whatsapp").select("*");

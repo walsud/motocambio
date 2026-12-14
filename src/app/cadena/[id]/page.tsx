@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { nombrePublico } from "@/lib/nombres";
 import { crearClienteNavegador } from "@/lib/supabase/client";
 import { HeaderApp } from "@/components/HeaderApp";
 
@@ -88,7 +89,7 @@ export default function Cadena() {
       ]);
       if (perfilR.data) setNombre(perfilR.data.nombre);
       const c = ((cadenasR.data as CadenaInfo[]) || []).find((x) => x.cadena_id === id);
-      setCadena(c || null);
+      setCadena(c ? { ...c, recibo_de: nombrePublico(c.recibo_de), entrego_a: nombrePublico(c.entrego_a) } : null);
       await cargarMensajes(user.id);
       setCargando(false);
 
@@ -110,7 +111,7 @@ export default function Cadena() {
   async function recargarCadena() {
     const { data } = await supabase.rpc("mis_cadenas");
     const c = ((data as CadenaInfo[]) || []).find((x) => x.cadena_id === id);
-    setCadena(c || null);
+    setCadena(c ? { ...c, recibo_de: nombrePublico(c.recibo_de), entrego_a: nombrePublico(c.entrego_a) } : null);
   }
 
   async function marcarConcretado() {
@@ -151,8 +152,8 @@ export default function Cadena() {
   // Nombre del autor de cada mensaje (somos tres en el chat)
   function nombreDe(autor: string) {
     if (!cadena) return "";
-    if (autor === cadena.recibo_de_id) return cadena.recibo_de;
-    if (autor === cadena.entrego_a_id) return cadena.entrego_a;
+    if (autor === cadena.recibo_de_id) return nombrePublico(cadena.recibo_de);
+    if (autor === cadena.entrego_a_id) return nombrePublico(cadena.entrego_a);
     return "";
   }
 

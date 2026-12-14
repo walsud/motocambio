@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { crearClienteNavegador } from "@/lib/supabase/client";
 import { HeaderApp } from "@/components/HeaderApp";
 import { VisorFotos } from "@/components/VisorFotos";
+import { nombrePublico } from "@/lib/nombres";
 
 interface FichaMoto {
   id: string;
@@ -285,7 +286,7 @@ export default function Ficha() {
                   </div>
                 )}
                 <p className="text-xs text-gris mt-4 pt-3 border-t border-linea">
-                  Publicada por <b>{moto.dueno_nombre}</b>
+                  Publicada por <b>{nombrePublico(moto.dueno_nombre)}</b>
                 </p>
                 <button
                   onClick={compartir}
