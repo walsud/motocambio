@@ -39,6 +39,26 @@ export default function Ficha() {
   const [esAdmin, setEsAdmin] = useState(false);
   const [confirmaQuitar, setConfirmaQuitar] = useState<string | null>(null);
   const [quitando, setQuitando] = useState(false);
+  const [portadaAviso, setPortadaAviso] = useState("");
+
+  // Elegir la portada de esta publicación (solo administradores)
+  async function hacerPortada(url: string) {
+    if (!moto || quitando) return;
+    setQuitando(true);
+    const { error } = await supabase.rpc("admin_hacer_portada", {
+      p_moto: moto.id,
+      p_url: url,
+    });
+    setQuitando(false);
+    if (error) {
+      setModError(error.message);
+      return;
+    }
+    setMoto({ ...moto, fotos: [url, ...moto.fotos.filter((f) => f !== url)] });
+    setFotoActiva(0);
+    setPortadaAviso("★ Portada actualizada: esa foto ahora es la principal.");
+    setTimeout(() => setPortadaAviso(""), 5000);
+  }
   const [modAviso, setModAviso] = useState<{
     email: string; dueno: string; moto_txt: string; quedo_oculta: boolean;
   } | null>(null);
@@ -166,22 +186,14 @@ export default function Ficha() {
             <section className="bg-white border border-linea rounded-2xl overflow-hidden shadow-sm">
               {moto.fotos?.length ? (
                 <>
-                  <div
-                    className="relative w-full aspect-[4/3] overflow-hidden bg-asfalto cursor-zoom-in"
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={moto.fotos[fotoActiva]}
+                    alt={`${moto.marca} ${moto.modelo}`}
                     onClick={() => setVisorAbierto(true)}
+                    className="w-full aspect-[4/3] object-cover cursor-zoom-in"
                     title="Tocá para agrandar"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={moto.fotos[fotoActiva]} alt="" aria-hidden="true"
-                      className="absolute inset-0 w-full h-full object-cover"
-                      style={{ filter: "blur(22px)", transform: "scale(1.3)", opacity: 0.85 }} />
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={moto.fotos[fotoActiva]}
-                      alt={`${moto.marca} ${moto.modelo}`}
-                      className="relative w-full h-full object-contain"
-                    />
-                  </div>
+                  />
                   {visorAbierto && (
                     <VisorFotos
                       fotos={moto.fotos}
@@ -203,6 +215,16 @@ export default function Ficha() {
                               i === fotoActiva ? "border-rojo" : "border-transparent opacity-70 hover:opacity-100"
                             }`}
                           />
+                          {esAdmin && i > 0 && (
+                            <button
+                              onClick={() => hacerPortada(f)}
+                              disabled={quitando}
+                              title="Hacer que esta foto sea la principal"
+                              className="absolute -top-1.5 -left-1.5 text-[10px] font-bold rounded-full px-1.5 py-0.5 border shadow-sm bg-white text-ambar border-linea hover:border-ambar"
+                            >
+                              ★
+                            </button>
+                          )}
                           {esAdmin && (
                             <button
                               onClick={() =>
@@ -221,6 +243,11 @@ export default function Ficha() {
                           )}
                         </div>
                       ))}
+                    </div>
+                  )}
+                  {esAdmin && portadaAviso && (
+                    <div className="m-3 mt-0 bg-[#E9F7EF] border border-[#CDE4D4] rounded-xl px-3.5 py-2.5 text-xs text-verde-ok font-semibold">
+                      {portadaAviso}
                     </div>
                   )}
                   {esAdmin && modError && (

@@ -1486,8 +1486,8 @@ export default function Garage() {
                 )}
                 {hayVerticales && (
                   <span className="block text-xs text-ambar font-semibold mt-1">
-                    📐 Elegiste fotos verticales: se ven más chicas en las
-                    tarjetas. Si podés, sacalas con el celular acostado.
+                    📐 Elegiste fotos verticales: en las tarjetas se recortan.
+                    Si podés, sacalas de nuevo con el celular acostado.
                   </span>
                 )}
               </label>
