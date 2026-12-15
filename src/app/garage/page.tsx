@@ -1448,10 +1448,46 @@ export default function Garage() {
                 {archivos.length > 0 && (
                   <span className="text-xs text-verde-ok font-normal">{archivos.length} foto(s) lista(s) para subir</span>
                 )}
+                {archivos.length > 1 && (
+                  <span className="block mt-2">
+                    <span className="block text-xs font-normal text-gris mb-1">
+                      La primera es la portada — tocá ★ para elegir otra:
+                    </span>
+                    <span className="flex gap-2 flex-wrap">
+                      {archivos.map((f, i) => (
+                        <span key={`${f.name}-${i}`} className="relative inline-block">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={URL.createObjectURL(f)}
+                            alt=""
+                            onLoad={(e) => URL.revokeObjectURL(e.currentTarget.src)}
+                            className={`h-16 w-24 object-cover rounded-lg ${
+                              i === 0 ? "border-2 border-rojo" : "border border-linea"
+                            }`}
+                          />
+                          {i === 0 ? (
+                            <span className="absolute top-0.5 left-0.5 text-[9px] font-bold bg-rojo text-white rounded px-1">
+                              PORTADA
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setArchivos([f, ...archivos.filter((_, j) => j !== i)])}
+                              title="Hacer portada"
+                              className="absolute top-0.5 left-0.5 text-[11px] font-bold bg-white/90 border border-linea rounded px-1 hover:border-rojo"
+                            >
+                              ★
+                            </button>
+                          )}
+                        </span>
+                      ))}
+                    </span>
+                  </span>
+                )}
                 {hayVerticales && (
                   <span className="block text-xs text-ambar font-semibold mt-1">
-                    📐 Elegiste fotos verticales: en las tarjetas se recortan.
-                    Si podés, sacalas de nuevo con el celular acostado.
+                    📐 Elegiste fotos verticales: se ven más chicas en las
+                    tarjetas. Si podés, sacalas con el celular acostado.
                   </span>
                 )}
               </label>

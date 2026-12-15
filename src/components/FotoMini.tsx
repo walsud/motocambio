@@ -1,9 +1,11 @@
 "use client";
+import { useState } from "react";
 import { urlMiniatura } from "@/lib/fotos";
 
-// Muestra la miniatura liviana de una foto (≈10 veces más chica,
-// ideal para grillas y tarjetas). Si la miniatura no existe —fotos
-// subidas antes de la 11.4—, cae sola a la foto completa.
+// Muestra la miniatura liviana de una foto en una tarjeta. La foto
+// se ve ENTERA (nunca se corta la moto) y el espacio que sobra se
+// rellena con la misma foto difuminada de fondo, estilo Instagram.
+// Si la miniatura no existe (fotos viejas), cae a la foto completa.
 export function FotoMini({
   src,
   alt = "",
@@ -17,32 +19,36 @@ export function FotoMini({
   onClick?: () => void;
   title?: string;
 }) {
+  const [completa, setCompleta] = useState(false);
+  const url = completa ? src : urlMiniatura(src);
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={urlMiniatura(src)}
-      alt={alt}
-      loading="lazy"
-      decoding="async"
-      className={className}
+    <div
+      className={`relative overflow-hidden bg-asfalto ${className || ""}`}
       onClick={onClick}
       title={title}
-      onError={(e) => {
-        const img = e.currentTarget;
-        if (!img.dataset.completa) {
-          img.dataset.completa = "1";
-          img.src = src;
-        }
-      }}
-      onLoad={(e) => {
-        // Foto vertical en tarjeta horizontal: recortarla siempre
-        // corta la moto (arriba o abajo, según la foto). Mejor
-        // mostrarla entera, centrada, estilo Mercado Libre.
-        const img = e.currentTarget;
-        if (img.naturalHeight > img.naturalWidth * 1.1) {
-          img.style.objectFit = "contain";
-        }
-      }}
-    />
+    >
+      {/* Fondo: la misma foto, agrandada y difuminada */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={url}
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        decoding="async"
+        className="absolute inset-0 w-full h-full object-cover blur-xl scale-125 opacity-70"
+      />
+      {/* La foto, entera y centrada */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={url}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        className="relative w-full h-full object-contain"
+        onError={() => {
+          if (!completa) setCompleta(true);
+        }}
+      />
+    </div>
   );
 }

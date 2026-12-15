@@ -166,20 +166,21 @@ export default function Ficha() {
             <section className="bg-white border border-linea rounded-2xl overflow-hidden shadow-sm">
               {moto.fotos?.length ? (
                 <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={moto.fotos[fotoActiva]}
-                    alt={`${moto.marca} ${moto.modelo}`}
+                  <div
+                    className="relative w-full aspect-[4/3] overflow-hidden bg-asfalto cursor-zoom-in"
                     onClick={() => setVisorAbierto(true)}
-                    onLoad={(e) => {
-                      const img = e.currentTarget;
-                      if (img.naturalHeight > img.naturalWidth * 1.1) {
-                        img.style.objectFit = "contain";
-                      }
-                    }}
-                    className="w-full aspect-[4/3] object-cover cursor-zoom-in"
                     title="Tocá para agrandar"
-                  />
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={moto.fotos[fotoActiva]} alt="" aria-hidden="true"
+                      className="absolute inset-0 w-full h-full object-cover blur-xl scale-125 opacity-70" />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={moto.fotos[fotoActiva]}
+                      alt={`${moto.marca} ${moto.modelo}`}
+                      className="relative w-full h-full object-contain"
+                    />
+                  </div>
                   {visorAbierto && (
                     <VisorFotos
                       fotos={moto.fotos}
