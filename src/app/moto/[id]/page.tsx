@@ -173,7 +173,8 @@ export default function Ficha() {
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={moto.fotos[fotoActiva]} alt="" aria-hidden="true"
-                      className="absolute inset-0 w-full h-full object-cover blur-xl scale-125 opacity-70" />
+                      className="absolute inset-0 w-full h-full object-cover"
+                      style={{ filter: "blur(22px)", transform: "scale(1.3)", opacity: 0.85 }} />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={moto.fotos[fotoActiva]}

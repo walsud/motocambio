@@ -35,7 +35,8 @@ export function FotoMini({
         aria-hidden="true"
         loading="lazy"
         decoding="async"
-        className="absolute inset-0 w-full h-full object-cover blur-xl scale-125 opacity-70"
+        className="absolute inset-0 w-full h-full object-cover"
+        style={{ filter: "blur(22px)", transform: "scale(1.3)", opacity: 0.85 }}
       />
       {/* La foto, entera y centrada */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
