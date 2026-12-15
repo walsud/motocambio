@@ -35,11 +35,12 @@ export function FotoMini({
         }
       }}
       onLoad={(e) => {
-        // Foto vertical en tarjeta horizontal: el recorte centrado
-        // deja a la moto afuera (queda el pasto). Enfocamos arriba.
+        // Foto vertical en tarjeta horizontal: recortarla siempre
+        // corta la moto (arriba o abajo, según la foto). Mejor
+        // mostrarla entera, centrada, estilo Mercado Libre.
         const img = e.currentTarget;
         if (img.naturalHeight > img.naturalWidth * 1.1) {
-          img.style.objectPosition = "50% 25%";
+          img.style.objectFit = "contain";
         }
       }}
     />

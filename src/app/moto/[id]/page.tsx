@@ -174,7 +174,7 @@ export default function Ficha() {
                     onLoad={(e) => {
                       const img = e.currentTarget;
                       if (img.naturalHeight > img.naturalWidth * 1.1) {
-                        img.style.objectPosition = "50% 25%";
+                        img.style.objectFit = "contain";
                       }
                     }}
                     className="w-full aspect-[4/3] object-cover cursor-zoom-in"
