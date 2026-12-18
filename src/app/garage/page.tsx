@@ -246,6 +246,7 @@ export default function Garage() {
 
   // --- búsqueda ---
   const [buscados, setBuscados] = useState<ModeloCatalogo[]>([]);
+  const [tieneBusqueda, setTieneBusqueda] = useState(false);
   const [aceptos, setAceptos] = useState<string[]>([]);
   const [nuevoAcepto, setNuevoAcepto] = useState("");
   const [difMax, setDifMax] = useState("0");
@@ -328,6 +329,7 @@ export default function Garage() {
     if (!cadenasR.error) setCadenas((((cadenasR.data as CadenaInfo[]) || [])).map((k) => ({ ...k, recibo_de: nombrePublico(k.recibo_de), entrego_a: nombrePublico(k.entrego_a) })));
 
     const b = busR.data?.[0];
+    setTieneBusqueda(!!b);
     if (b) {
       setDifMax(String(b.dif_max_pagar ?? 0));
       setDifMin(String(b.dif_min_recibir ?? 0));
@@ -967,6 +969,46 @@ export default function Garage() {
         {/* ---------- MIS MOTOS ---------- */}
         <section className="mb-10">
           <h2 className="font-titulos font-extrabold text-xl mb-3">🏍️ Mis motos</h2>
+          {/* Avisos sobre motos ocultas: publicables escondidas, o
+              chicas que pueden mostrarse en "En parte de pago" */}
+          {motos
+            .filter((m) => m.visibilidad === "entrega" && m.estado === "activa")
+            .map((m) => {
+              const cc = catalogo.find((c) => c.id === m.modelo_id)?.cilindrada ?? 0;
+              if (cc >= CC_MINIMO_PUBLICACION) {
+                return (
+                  <div key={`aviso-${m.id}`} className="mb-3 bg-[#FDF1E3] border border-[#EFD9BB] rounded-xl px-4 py-3 text-sm text-tinta2 flex flex-col sm:flex-row sm:items-center gap-2.5">
+                    <span className="flex-1">
+                      ⚠️ Tu <b>{nombreModelo(m.modelo_id)}</b> está <b>oculta</b>: nadie
+                      la ve en la vidriera y pierde matches.{" "}
+                      {m.fotos?.length
+                        ? "Pasala a Publicada y empezá a recibir ofertas."
+                        : "Subile un par de fotos y pasala a Publicada."}
+                    </span>
+                    <button onClick={() => editarMoto(m)}
+                      className="shrink-0 bg-rojo text-white text-xs font-bold rounded-xl px-4 py-2.5">
+                      ✏️ Publicarla
+                    </button>
+                  </div>
+                );
+              }
+              if (!m.entrega_visible && (m.fotos?.length ?? 0) > 0 && tieneBusqueda) {
+                return (
+                  <div key={`aviso-${m.id}`} className="mb-3 bg-[#EDF0FA] border border-[#CBD5F0] rounded-xl px-4 py-3 text-sm text-tinta2 flex flex-col sm:flex-row sm:items-center gap-2.5">
+                    <span className="flex-1">
+                      🔄 Tu <b>{nombreModelo(m.modelo_id)}</b> puede aparecer en{" "}
+                      <b>&quot;En parte de pago&quot;</b>, para que la vean los dueños
+                      de las motos que buscás. Es gratis y lo apagás cuando quieras.
+                    </span>
+                    <button onClick={() => alternarEntregaVisible(m)}
+                      className="shrink-0 bg-[#3D5AA9] text-white text-xs font-bold rounded-xl px-4 py-2.5">
+                      🔄 Mostrarla
+                    </button>
+                  </div>
+                );
+              }
+              return null;
+            })}
           {motos.length === 0 ? (
             <div className="bg-white border-2 border-linea rounded-2xl p-6">
               <p className="font-titulos font-extrabold text-lg">

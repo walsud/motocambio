@@ -223,12 +223,14 @@ export default function Admin() {
 
   // Mensaje listo para invitar al dueño de una moto oculta a publicarla
   function mensajePublicar(m: MotoEntrega) {
+    const pasos = m.fotos > 0
+      ? `entrá a motocambio.com.ar → Mi garage → ✏️ Editar → elegí "Publicada" → Guardar`
+      : `entrá a motocambio.com.ar → Mi garage → ✏️ Editar → subile 2 o 3 fotos con el celular (apaisadas mejor) → elegí "Publicada" → Guardar`;
     return (
       `¡Hola ${m.dueno_nombre}! Te escribo de Motocambio 👋 Vi que cargaste tu ` +
       `${m.moto_txt} como oculta (moto de entrega) y quería avisarte que así no ` +
       `aparece en la vidriera ni la ven los interesados. Si la querés mostrar ` +
-      `(consigue muchos más matches), entrá a motocambio.com.ar → Mi garage → ` +
-      `✏️ Editar → elegí "Publicada" → Guardar. ¡Cualquier duda me escribís!`
+      `(consigue muchos más matches), ${pasos}. ¡Cualquier duda me escribís!`
     );
   }
 
@@ -433,8 +435,8 @@ export default function Admin() {
             ) : (
               <div className="flex flex-col gap-2.5">
                 {entregas.map((m) => (
-                  <div key={m.id} className="bg-white border border-linea rounded-2xl p-4 flex items-center gap-3 flex-wrap">
-                    <div className="min-w-0 flex-1">
+                  <div key={m.id} className="bg-white border border-linea rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                    <div className="min-w-0 sm:flex-1">
                       <p className="font-titulos font-extrabold text-[14px]">
                         {m.moto_txt}
                         {m.estado === "pausada" && (
@@ -450,21 +452,21 @@ export default function Admin() {
                         cargada el {new Date(m.creado_el).toLocaleDateString("es-AR")}
                       </p>
                     </div>
-                    {m.fotos > 0 && (
-                      <>
+                    {(
+                      <div className="flex gap-2 w-full sm:w-auto shrink-0">
                         <a
                           href={`mailto:${m.email}?subject=${encodeURIComponent(
                             `Tu ${m.moto_txt} en Motocambio — ¿la publicamos?`
                           )}&body=${encodeURIComponent(mensajePublicar(m))}`}
-                          className="border-2 border-linea text-xs font-semibold rounded-xl px-4 py-2.5 text-tinta2 hover:border-rojo"
+                          className="flex-1 sm:flex-initial text-center border-2 border-linea text-xs font-semibold rounded-xl px-3 py-2.5 text-tinta2 hover:border-rojo whitespace-nowrap"
                         >
-                          ✉️ Invitarlo a publicar
+                          ✉️ Invitarlo
                         </a>
                         <button onClick={() => copiarMensaje(m)}
-                          className="border-2 border-linea text-xs font-semibold rounded-xl px-4 py-2.5 text-tinta2 hover:border-rojo">
-                          📋 Copiar para WhatsApp
+                          className="flex-1 sm:flex-initial text-center border-2 border-linea text-xs font-semibold rounded-xl px-3 py-2.5 text-tinta2 hover:border-rojo whitespace-nowrap">
+                          📋 Copiar WhatsApp
                         </button>
-                      </>
+                      </div>
                     )}
                   </div>
                 ))}
